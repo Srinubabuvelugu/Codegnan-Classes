@@ -85,4 +85,26 @@ class NotesQueries:
                 db_config.close()
 
 
+    # get notes by notes id 
+    @staticmethod
+    def getNotesByNotesId(userid:int, notesid:int):
+        db_config = cursor = None
+        try:
+            db_config = DatabaseConnection()
+            cursor = db_config.cursor(dictionary=True)
+            query = """select * from notes where userid = %s and notesid = %s"""
+            cursor.execute(query,(userid,notesid ))
+            data = cursor.fetchone()
+            return data
+        except Exception as e:
+            return f"Something wrong in \
+                        database.utilsDB.NotesQueries.getNotesByNotesId():{e}"
+        finally:
+            if cursor: 
+                cursor.close()
+            if db_config: 
+                db_config.close()
+
+
+
 

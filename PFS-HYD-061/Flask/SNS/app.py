@@ -142,6 +142,50 @@ def addnotes():
         flash(msg)
         return redirect(url_for('mynotes'))
 
+# view notes
+@app.route('/dashboard/notes/view/<int:notesid>')
+def view_notes(notesid):
+    notes = NotesQueries.getNotesByNotesId(userid=session['id'], notesid=notesid)
+    title = notes.get('title')
+    content = notes.get('content')
+    return render_template('viewnotes.html', title=title, content=content)
+    
+
+# Update notes
+@app.route('/dashboard/notes/update/<int:notesid>', methods = ['GET','POST'])
+def update_notes(notesid):
+    if request.method == 'GET':
+        notes = NotesQueries.getNotesByNotesId(userid=session['id'], notesid=notesid)
+        title = notes.get('title')
+        content = notes.get('content')
+        return render_template('updatenotes.html', 
+                               title=title, 
+                               content=content, 
+                               notesid= notesid)
+    if request.method == 'POST':
+        title = request.form.get('title')
+        content = request.form.get('content')
+        # update notes content with notes id
+
+
+        
+
+
+# delete notes
+@app.route('/dashboard/notes/delete/<int:notesid>')
+def delete_notes(notesid):
+    pass
+
+
+
+@app.route('/logout')
+def logout():
+    session.clear()
+    return redirect('/login')
+
+
+
+
 
 
 # main

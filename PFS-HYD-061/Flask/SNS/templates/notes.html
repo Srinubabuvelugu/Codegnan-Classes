@@ -9,7 +9,7 @@
     <a href="/dashboard">Dashboard</a>
     <a href="">Files</a>
     <a href="/dashboard/notes">Notes</a>
-    <a href="">Logout</a>
+    <a href="/logout">Logout</a>
 </div>
     
 {% endblock %}
@@ -36,15 +36,16 @@
                     {% for note in notes %}
                         <div>
                             <div>
+                            <div>
                                 <strong>Title: {{ note.title }}</strong>
                                 <p>Content: {{ note.content[:100]+ "..." }}</p>
                             </div>                            
 
                             <div>
-                                <button><a href="">View</a></button>
-                                <button><a href="">Update</a></button>
-                                <button><a href="">Delete</a></button>
-                            </div>
+                                <button><a href="/dashboard/notes/view/{{ note.notesid }}">View</a></button>
+                                <button><a href="/dashboard/notes/update/{{ note.notesid }}">Update</a></button>
+                                <button><a href="/dashboard/notes/delete/{{ note.notesid }}">Delete</a></button>
+                            </div></div>
                         </div>
                     {% endfor %}
 
