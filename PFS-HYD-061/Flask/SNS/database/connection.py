@@ -2,7 +2,7 @@ import mysql.connector as SQLC
 
 def DatabaseConnection():
     try:
-        db_config = SQLC.connect(
+        db_config = SQLC.connect(     
             host='localhost',
             user='root',
             password='root', # your sql password

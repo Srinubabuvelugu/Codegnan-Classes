@@ -128,8 +128,9 @@ def dashboard():
 @app.route('/dashboard/notes')
 def mynotes():
     # get user note from databse
-    all_notes = NotesQueries.getNotesByUserId(userid=session['id'])
-    return render_template('/notes.html', notes = all_notes)
+    search_title = request.args.get('search')
+    all_notes = NotesQueries.getNotesByUserId(userid=session['id'], title = search_title)
+    return render_template('/notes.html', notes = all_notes or {})
 
 @app.route('/dashboard/notes/add-notes', methods = ['GET','POST'])
 def addnotes():
@@ -166,6 +167,12 @@ def update_notes(notesid):
         title = request.form.get('title')
         content = request.form.get('content')
         # update notes content with notes id
+        msg = NotesQueries.updateNotes(userid=session['id'], 
+                                       notesid=notesid,
+                                       title=title,
+                                       content=content)
+        flash(msg)
+        return redirect(url_for('mynotes'))
 
 
         
@@ -174,8 +181,9 @@ def update_notes(notesid):
 # delete notes
 @app.route('/dashboard/notes/delete/<int:notesid>')
 def delete_notes(notesid):
-    pass
-
+    msg= NotesQueries.deleteNotes(userid=session['id'], notesid=notesid)
+    flash(msg)
+    return redirect(url_for('mynotes'))
 
 
 @app.route('/logout')
