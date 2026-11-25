@@ -1,12 +1,29 @@
-from flask import Flask, render_template, request, redirect, session, url_for, flash
+from flask import Flask, render_template, request, redirect, session, url_for, flash, send_file
 
 
-from database import createTables, AuthenticationQuaries, NotesQueries
+from database import createTables, AuthenticationQuaries, NotesQueries, FilesQueries
 from utils import sendEmail, generateOTP, generateHashPassword, verifyHashPassword
+
+from werkzeug.utils import secure_filename
+import uuid
+import os
+from mimetypes import guess_type
+
 
 # flask instance
 app = Flask(__name__)
 app.secret_key = "aieflbjkadfbhvlenh iulrnhgw; oeurhgq;iorhgj 4l5iu4"
+
+
+
+# check weather the 'upload' folder is exists or not 
+# if not exists create 'upload' folder
+if not os.path.exists('upload'):
+    os.mkdir('upload')
+
+
+
+
 # ======================================================================
 #                              Authentication Routes
 # ======================================================================
@@ -184,6 +201,72 @@ def delete_notes(notesid):
     msg= NotesQueries.deleteNotes(userid=session['id'], notesid=notesid)
     flash(msg)
     return redirect(url_for('mynotes'))
+
+# =====================================================================================
+#                                   Files Routes
+# =====================================================================================
+#my file route
+@app.route('/dashboard/files')
+def myfiles():
+    # get all files metadata from database
+    search_file_name = request.args.get('search')
+    all_files = FilesQueries.getFilesByUserId(userid=session['id'])
+    return render_template('files.html', files = all_files or {})
+
+
+
+
+# upload new file
+@app.route('/dashboard/files/upload-file>', methods = ['GET', 'POST'])
+def uploadfile():
+    if request.method == 'GET':
+        return render_template('uploadfile.html')
+    if request.method == 'POST':
+        file = request.files.get('file')
+        # find the file metadata
+        original_name = file.filename
+        file_ext = original_name.rsplit('.', 1)[-1]
+        # check file_extantion in allowed extanctions
+        if file_ext not in {'pdf','jpg', 'docx', 'png', 'ppt','csv', 'py'}:
+            flash("File extantion not allowed")
+            return redirect(url_for('uploadfile'))
+        # seccure_filename 
+        filename_secure = secure_filename(original_name)
+        unique_name = str(uuid.uuid1()) +"_" + filename_secure
+        file_path = os.path.join('upload', unique_name)
+        # save file
+        file.save(file_path)
+        # get file size
+        file_size = os.path.getsize(file_path)
+        # file mime_type
+        mime_type = guess_type(file_path)
+        print(original_name, file_ext, filename_secure, unique_name, file_path, mime_type)
+        
+
+
+# File operations
+# view file 
+@app.route("/dashbord/files/view/<int:fileid>")
+def view_file(fileid):
+    pass
+
+# Download file
+@app.route("/dashboard/files/download/<int:fileid>")
+def download_file(fileid):
+    pass
+
+# Delete file 
+@app.route('/dashboard/files/delete/<int:fileid>')
+def delete_file(fileid):
+    pass
+
+
+
+
+
+
+
+
 
 
 @app.route('/logout')

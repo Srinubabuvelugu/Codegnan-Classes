@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}
+ SNS-Files
+{% endblock %}
+
+{% block navmenu %}
+<div>
+    <a href="/dashboard">Dashboard</a>
+    <a href="/dashboard/files">Files</a>
+    <a href="/dashboard/notes">Notes</a>
+    <a href="/logout">Logout</a>
+</div>
+    
+{% endblock %}
+
+
+{% block content %}
+    <div style="text-align: center;">
+        <div>
+            <h2>Files Management</h2>
+        </div>
+        <hr>
+        
+        <div>
+            <div>
+                <form>
+                    <div>
+                        <input type="text" name="search" id="" placeholder="Search Files">
+                        <button type="submit">Search</button>
+                        <a href="/dashboard/files"><button>Remove Filter</button></a>
+                    </div>
+                </form>
+                
+            </div>
+            <div>
+                Here you can manage your Files
+            </div>
+
+            <div>
+                <a href="{{ url_for('uploadfile') }}">Upload File</a>
+            </div>
+
+            <div>
+                {% if files %}
+                    {% for file in files %}
+                        <div>
+                            <div>
+                            <div>
+                                <strong>File Name: {{ file.filename }}</strong>
+                                
+                            </div>                            
+
+                            <div>
+                                <button><a href="/dashboard/files/view/{{ file.fileid }}">View</a></button>
+                                <button><a href="/dashboard/files/download/{{ file.fileid }}">Download</a></button>
+                                <button><a href="/dashboard/files/delete/{{ file.fileid }}">Delete</a></button>
+                            </div></div>
+                        </div>
+                    {% endfor %}
+
+                {% else %}
+                    <p>Upload your first File, start by clicking Upload file </p>
+                {% endif %}
+            </div>
+        </div>
+{% endblock %}

@@ -159,4 +159,83 @@ class NotesQueries:
 
 
 
+class FilesQueries:
+    
+    @staticmethod
+    def getFilesByUserId(userid:int, title:str=None):
+        db_config = cursor = None
+        try:
+            db_config = DatabaseConnection()
+            cursor = db_config.cursor(dictionary=True)
+            query = """select * from files where userid = %s"""
+            values = [userid]
+            if title:
+                query += " and filename like %s"
+                values.append(f"%{title}%")
+
+            query += " order by created_at desc"
+            cursor.execute(query,values)
+            data = cursor.fetchall()
+            return data
+        except Exception as e:
+            return f"Something wrong in \
+                        database.utilsDB.FilesQueries.getFilesByUserId():{e}"
+        finally:
+            if cursor: 
+                cursor.close()
+            if db_config: 
+                db_config.close()
+
+
+    # get notes by notes id 
+    @staticmethod
+    def getFilesByFileId(userid:int, fileid:int):
+        db_config = cursor = None
+        try:
+            db_config = DatabaseConnection()
+            cursor = db_config.cursor(dictionary=True)
+            query = """select * from files where userid = %s and fileid = %s"""
+            cursor.execute(query,(userid,fileid ))
+            data = cursor.fetchone()
+            return data
+        except Exception as e:
+            return f"Something wrong in \
+                        database.utilsDB.FilesQueries.getFilesByFileId():{e}"
+        finally:
+            if cursor: 
+                cursor.close()
+            if db_config: 
+                db_config.close()
+
+
+
+    
+
+    # Delete notes by notes id 
+    @staticmethod
+    def deleteFile(userid:int, fileid:int):
+        db_config = cursor = None
+        try:
+            db_config = DatabaseConnection()
+            cursor = db_config.cursor(dictionary=True)
+            query = """delete from files where fileid = %s and userid =%s"""
+            cursor.execute(query,(fileid, userid))
+            db_config.commit()
+            if cursor.rowcount == 0:
+                return "File id not found"
+            return "File deleted succefully"
+        except Exception as e:
+            return f"Something wrong in \
+                        database.utilsDB.FileQueries.deleteFile():{e}"
+        finally:
+            if cursor: 
+                cursor.close()
+            if db_config: 
+                db_config.close()
+
+
+
+
+
+
 
