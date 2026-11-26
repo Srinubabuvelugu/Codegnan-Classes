@@ -118,6 +118,8 @@ The SNM Team"""
 
 @app.route('/verifyotp', methods=['GET','POST'])
 def verify_otp():
+    if 'otp' not in session:
+        return redirect('/register')
     if request.method == 'GET':
         return render_template('verifyotp.html')
     if request.method == 'POST':
@@ -139,18 +141,24 @@ def verify_otp():
 
 @app.route('/dashboard')
 def dashboard():
+    if 'id' not in session:
+        return redirect('/login')
     if request.method == 'GET':
         return render_template('dashboard.html')
 
 @app.route('/dashboard/notes')
 def mynotes():
+    if 'id' not in session:
+        return redirect('/login')
     # get user note from databse
     search_title = request.args.get('search')
-    all_notes = NotesQueries.getNotesByUserId(userid=session['id'], title = search_title)
+    all_notes = NotesQueries.getNotesByUserId(userid=session.get('id'), title = search_title)
     return render_template('/notes.html', notes = all_notes or {})
 
 @app.route('/dashboard/notes/add-notes', methods = ['GET','POST'])
 def addnotes():
+    if 'id' not in session:
+        return redirect('/login')
     if request.method == 'GET':
         return render_template('addnotes.html')
     if request.method == 'POST':
@@ -162,7 +170,10 @@ def addnotes():
 
 # view notes
 @app.route('/dashboard/notes/view/<int:notesid>')
+
 def view_notes(notesid):
+    if 'id' not in session:
+        return redirect('/login')
     notes = NotesQueries.getNotesByNotesId(userid=session['id'], notesid=notesid)
     title = notes.get('title')
     content = notes.get('content')
@@ -172,6 +183,8 @@ def view_notes(notesid):
 # Update notes
 @app.route('/dashboard/notes/update/<int:notesid>', methods = ['GET','POST'])
 def update_notes(notesid):
+    if 'id' not in session:
+        return redirect('/login')
     if request.method == 'GET':
         notes = NotesQueries.getNotesByNotesId(userid=session['id'], notesid=notesid)
         title = notes.get('title')
@@ -198,6 +211,8 @@ def update_notes(notesid):
 # delete notes
 @app.route('/dashboard/notes/delete/<int:notesid>')
 def delete_notes(notesid):
+    if 'id' not in session:
+        return redirect('/login')
     msg= NotesQueries.deleteNotes(userid=session['id'], notesid=notesid)
     flash(msg)
     return redirect(url_for('mynotes'))
@@ -208,6 +223,8 @@ def delete_notes(notesid):
 #my file route
 @app.route('/dashboard/files')
 def myfiles():
+    if 'id' not in session:
+        return redirect('/login')
     # get all files metadata from database
     search_file_name = request.args.get('search')
     all_files = FilesQueries.getFilesByUserId(userid=session['id'])
@@ -219,6 +236,8 @@ def myfiles():
 # upload new file
 @app.route('/dashboard/files/upload-file>', methods = ['GET', 'POST'])
 def uploadfile():
+    if 'id' not in session:
+        return redirect('/login')
     if request.method == 'GET':
         return render_template('uploadfile.html')
     if request.method == 'POST':
@@ -239,26 +258,59 @@ def uploadfile():
         # get file size
         file_size = os.path.getsize(file_path)
         # file mime_type
-        mime_type = guess_type(file_path)
-        print(original_name, file_ext, filename_secure, unique_name, file_path, mime_type)
+        mime_type = guess_type(file_path)[0]
+        # print(original_name, file_ext, filename_secure, unique_name, file_path, mime_type)
+        userid = session['id']
+        data = (userid, original_name, unique_name, mime_type, file_path, file_size)
+        msg = FilesQueries.uploadFile(file_data=data)
+        flash(msg)
+        return redirect(url_for('myfiles'))
         
 
 
 # File operations
 # view file 
-@app.route("/dashbord/files/view/<int:fileid>")
+@app.route("/dashboard/files/view/<int:fileid>")
 def view_file(fileid):
-    pass
+    if 'id' not in session:
+        return redirect('/login')
+    file_data = FilesQueries.getFilesByFileId(userid=session['id'], fileid=fileid)
+    if not file_data:
+        flash("File id not found")
+    path = file_data['filepath']
+    mime_type = file_data['mimetype']
+    return send_file(path_or_file=path, 
+                     mimetype= mime_type, 
+                     as_attachment=False)
 
 # Download file
 @app.route("/dashboard/files/download/<int:fileid>")
 def download_file(fileid):
-    pass
+    if 'id' not in session:
+        return redirect('/login')
+    file_data = FilesQueries.getFilesByFileId(userid=session['id'], fileid=fileid)
+    if not file_data:
+        flash("File id not found")
+    path = file_data['filepath']
+    mime_type = file_data['mimetype']
+    return send_file(path_or_file=path, 
+                     mimetype= mime_type,
+                     download_name=file_data['filename'],
+                     as_attachment=True)
 
 # Delete file 
 @app.route('/dashboard/files/delete/<int:fileid>')
 def delete_file(fileid):
-    pass
+    if 'id' not in session:
+        return redirect('/login')
+
+    file_data = FilesQueries.getFilesByFileId(userid=session['id'], fileid=fileid)
+    os.remove(file_data['filepath']) # delte file from upload folder
+    msg = FilesQueries.deleteFile(userid=session['id'], fileid=fileid)
+    
+    
+    flash(msg)
+    return redirect(url_for('myfiles'))
 
 
 

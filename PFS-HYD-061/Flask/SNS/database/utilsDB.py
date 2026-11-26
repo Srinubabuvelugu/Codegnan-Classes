@@ -233,6 +233,35 @@ class FilesQueries:
             if db_config: 
                 db_config.close()
 
+    # Insert File meta data record
+    @staticmethod
+    def uploadFile(file_data:tuple[str|int]):
+        db_config = cursor = None
+        try:
+            db_config = DatabaseConnection()
+            cursor = db_config.cursor(dictionary=True)
+            query = """insert into files(userid, filename, uniquefilename, mimetype, filepath, filesize)
+                        values(%s, %s, %s, %s, %s, %s)"""
+            cursor.execute(query,file_data)
+            db_config.commit()
+           
+            return "File uploaded succefully"
+        except Exception as e:
+            return f"Something wrong in \
+                        database.utilsDB.FileQueries.uploadFile():{e}"
+        finally:
+            if cursor: 
+                cursor.close()
+            if db_config: 
+                db_config.close()
+
+
+
+
+
+
+
+
 
 
 
