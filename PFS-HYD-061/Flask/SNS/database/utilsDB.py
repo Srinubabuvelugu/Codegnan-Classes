@@ -41,6 +41,26 @@ class AuthenticationQuaries:
             if db_config: 
                 db_config.close()
 
+    # update password
+    @staticmethod
+    def updatePassword(email:str,password:str):
+        db_config = cursor = None
+        try:
+            db_config = DatabaseConnection()
+            cursor = db_config.cursor(dictionary=True)
+            query = """update users set hashpassword=%s where email = %s"""
+            cursor.execute(query,(password, email))
+            db_config.commit()
+            return "Password Updated Scuccessfully" 
+        except Exception as e:
+            return f"Something wrong in \
+                        database.utilsDB.AuthneticationQueries.updatePassword():{e}"
+        finally:
+            if cursor: 
+                cursor.close()
+            if db_config: 
+                db_config.close()
+
 
 
 

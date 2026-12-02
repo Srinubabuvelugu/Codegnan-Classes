@@ -9,10 +9,14 @@ import uuid
 import os
 from mimetypes import guess_type
 
+from itsdangerous import URLSafeTimedSerializer, BadSignature, SignatureExpired
+
 
 # flask instance
 app = Flask(__name__)
 app.secret_key = "aieflbjkadfbhvlenh iulrnhgw; oeurhgq;iorhgj 4l5iu4"
+serializer = URLSafeTimedSerializer(secret_key=app.secret_key)
+
 
 
 
@@ -22,6 +26,25 @@ if not os.path.exists('upload'):
     os.mkdir('upload')
 
 
+# generate token
+def generateToken(email:str):
+    try:
+        token = serializer.dumps(obj=email,salt="forgot-password")
+        return token
+    except Exception as e:
+        return "Invalid Token generation"
+
+# token Validation
+def validateToken(token):
+    try:
+        data = serializer.loads(s = token, max_age=300, salt = "forgot-password")
+        return data
+    except BadSignature:
+        flash("Invalid Reset Link")
+        return redirect('/forgot-password')
+    except SignatureExpired:
+        flash("URL Time expired")
+        return redirect('/forgot-password')
 
 
 # ======================================================================
@@ -317,7 +340,64 @@ def delete_file(fileid):
 
 
 
+@app.route('/forgot-password', methods = ['GET','POST'])
+def forgot_password():
+    if request.method == 'GET':
+        return render_template('forgot_password.html')
+    if request.method == 'POST':
+        email = request.form.get('email')
+        # check email already exists or not 
+        user_data = AuthenticationQuaries.getUserData(email=email)
+        if user_data and 'userid' not in user_data:
+            flash("Email Not exists, Try again")
+            return redirect('/forgot-password')
 
+        # create token 
+        token = generateToken(email=email)
+
+        #create reset link
+        reset_link = url_for('reset_password', token=token, _external = True)
+
+        # send reset link via email
+        content = f"""Dear User,
+        Thanks for using SNM app,
+        This is your password reset link and valid for 5 mins:
+        {reset_link}
+        
+        If this is not you, simply ignore this email
+        
+        Regards
+        SNM App management"""
+
+        status, msg = sendEmail(to_email=email,
+                                subject="SNM Password Reset Link update!!!",
+                                body=content)
+        if status == False:
+            flash(msg)
+            return redirect('/forgot-password')
+        return f"<h2>{msg}</h2>"
+
+
+
+@app.route('/reset-password/<token>', methods = ['GET', 'POST'])
+def reset_password(token):
+    data = validateToken(token=token) # get email form token
+    if request.method == 'GET':
+        return render_template('reset_password.html', reset_token = token)
+    if request.method == 'POST':
+        password = request.form.get('new_password')
+        confirm_password = request.form.get('confirm_password')
+        if password != confirm_password:
+            flash("Password missmatch")
+            return redirect(url_for('reset_password', token=token))
+
+        # generate hashpassword
+        hash_password = generateHashPassword(password=password)
+
+        # update password in database
+        msg = AuthenticationQuaries.updatePassword(email=data, password=hash_password)
+        flash(msg)
+        return redirect('/login')
 
 
 
