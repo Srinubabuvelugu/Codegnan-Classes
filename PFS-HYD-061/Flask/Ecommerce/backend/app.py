@@ -1,15 +1,26 @@
 from flask import Flask, request, jsonify, session
 
-from database import createTables, AuthenticationQueries
+from database import createTables, AuthenticationQueries, AdminQueries
 
 from utils import generateHashPassword, verifyHashPassword
 from functools import wraps
-
-
+import os
+import uuid
+from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
 app.secret_key = "sdhlfvbvn;maeioufhvpmoaij hrpgfyvbpwiaoihrvjk"
 
+
+
+# create images folder if not exist
+if not os.path.exists('images'):
+    os.mkdir('images')
+if not os.path.exists('images/products'):
+    os.mkdir('images/products')
+
+if not os.path.exists('images/profiles'):
+    os.mkdir('images/profiles')
 
 # login required decorator
 def login_required(fun):
@@ -99,6 +110,9 @@ def login():
                     "msg": "Logined successfully"})
 
 
+# ###############################################################
+#                               Admin routes
+# ###############################################################
 # admin dashboard api
 @app.route('/admin/dashboard')
 @admin_required
@@ -109,6 +123,53 @@ def admin_dashboard():
             'Total_amount':102535}
     return jsonify({'status':'success',
                     "data":data}), 200
+## Admin products api
+# Products api
+@app.route('/admin/products')
+@admin_required
+def admin_products():
+    # get filtering parameter
+    # get all product info from database
+    products_data = AdminQueries.getProducts()
+    return jsonify({'status':'success',
+                    'data':products_data}), 200
+
+# add new product api
+@app.route('/admin/products/add-product', methods =['POST'])
+@admin_required
+def admin_add_product():
+    productname = request.form.get('productname')
+    category = request.form.get('category')
+    description = request.form.get('description')
+    stock = request.form.get('stock')
+    price = request.form.get('price')
+    image = request.files.get('image')
+    category 
+    fields = [productname, category, description, stock, price, image]
+    for field in fields:
+        if not field:
+            return jsonify({'status':'error',
+                            'msg':f"{field} is required"}),400
+
+    # create unique image name
+    img_name = image.filename
+    file_type = img_name.split('.')[-1]
+    if file_type not in {'png', 'jpeg', 'jpg','webp'}:
+        return jsonify({'status':'error',
+                        'msg':'File type not allowed'}), 400
+    
+    unique_name = str(uuid.uuid1()) +"_"+ secure_filename(img_name)
+    # store image locally
+    filepath = os.path.join('images','products', unique_name)
+    image.save(filepath)
+
+    data = (productname, category,description, stock,
+                             price, unique_name, filepath)
+    msg = AdminQueries.addProduct(product_data=data)
+
+    return jsonify({'status':'success',
+                    'msg':msg}), 201
+
 
 if __name__ == '__main__':
     print(createTables())
