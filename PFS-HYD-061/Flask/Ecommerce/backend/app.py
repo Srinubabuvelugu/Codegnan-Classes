@@ -1,5 +1,5 @@
 from flask import Flask, request, jsonify, session
-
+from flask_cors import CORS
 from database import createTables, AuthenticationQueries, AdminQueries
 
 from utils import generateHashPassword, verifyHashPassword
@@ -9,8 +9,25 @@ import uuid
 from werkzeug.utils import secure_filename
 
 app = Flask(__name__)
-app.secret_key = "sdhlfvbvn;maeioufhvpmoaij hrpgfyvbpwiaoihrvjk"
 
+
+app.secret_key = "sdhlfvbvn;maeioufhvpmoaij hrpgfyvbpwiaoihrvjk"
+CORS(
+    app,
+    resources={
+        r"/*": {
+            "origins": [
+                "http://localhost:5173",
+                "http://127.0.0.1:5173"
+            ]
+        }
+    },
+    supports_credentials=True
+)
+
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = False
 
 
 # create images folder if not exist
@@ -103,12 +120,17 @@ def login():
 
     # store the user data in session
     session.clear()
+
     session['id'] = data['userid']
     session['username'] = data['username']
     session['role'] = data['role']
-    return jsonify({'status':'success',
-                    "msg": "Logined successfully"})
 
+    return jsonify({
+        'status': 'success',
+        'msg': 'Login successful',
+        'role': data['role'],
+        'username': data['username']
+    }), 200
 
 # ###############################################################
 #                               Admin routes
@@ -144,7 +166,7 @@ def admin_add_product():
     stock = request.form.get('stock')
     price = request.form.get('price')
     image = request.files.get('image')
-    category 
+    
     fields = [productname, category, description, stock, price, image]
     for field in fields:
         if not field:
@@ -169,6 +191,87 @@ def admin_add_product():
 
     return jsonify({'status':'success',
                     'msg':msg}), 201
+
+
+
+# get product info by product id
+@app.route('/admin/products/<int:product_id>')
+@admin_required
+def admin_product_view(product_id):
+    data = AdminQueries.getProducts(product_id=product_id)
+    if not data:
+        return jsonify({'status':'error',
+                        'msg':"Product id not found"}), 404
+    return jsonify({'status':'success',
+                    'data':data}), 200
+
+# update product data api
+@app.route('/admin/products/<int:product_id>/update', methods=['PATCH'])
+@admin_required
+def admin_update_product(product_id:int):
+    # get product info 
+    data = AdminQueries.getProducts(product_id=product_id)
+
+    productname = request.form.get('productname', data['productname'])
+    category = request.form.get('category', data['category'])
+    description = request.form.get('description', data['description'])
+    stock = request.form.get('stock', data['stock'])
+    price = request.form.get('price', data['price'])
+    image = request.files.get('image')
+    
+
+    # create unique image name
+    unique_name = data['filename']
+    filepath = data['filepath']
+    if image:
+        img_name = image.filename
+        file_type = img_name.split('.')[-1]
+        if file_type not in {'png', 'jpeg', 'jpg','webp'}:
+            return jsonify({'status':'error',
+                            'msg':'File type not allowed'}), 400
+        
+        unique_name = str(uuid.uuid1()) +"_"+ secure_filename(img_name)
+        # store image locally
+        filepath = os.path.join('images','products', unique_name)
+        image.save(filepath)
+        # remove the old image
+        os.remove(data['filepath'])
+
+    data = (productname, category,description, stock,
+                             price, unique_name, filepath, product_id)
+    msg = AdminQueries.updateProduct(product_data=data)
+
+    return jsonify({'status':'success',
+                    'msg':msg}), 200
+
+
+
+
+# ======================================================================
+#                           User Router
+# ======================================================================
+
+# User side products
+@app.route('/products')
+def products():
+    # filtering
+
+    products = AdminQueries.getProducts()
+    return jsonify({'status':'success', 'data':products}),200
+
+# view product
+@app.route('/products/<int:product_id>')
+def view_product(product_id):
+    product = AdminQueries.getProducts(product_id=product_id)
+    return jsonify({'status':'success', 
+                    'data':product}), 200
+
+# add to cart
+@app.route('/products/<int:product_id>/add-to-cart')
+@login_required
+def add_to_cart(product_id):
+    
+
 
 
 if __name__ == '__main__':
