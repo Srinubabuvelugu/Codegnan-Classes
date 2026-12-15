@@ -1,6 +1,6 @@
 from flask import Flask, request, jsonify, session
 from flask_cors import CORS
-from database import createTables, AuthenticationQueries, AdminQueries
+from database import createTables, AuthenticationQueries, AdminQueries, UserQueries
 
 from utils import generateHashPassword, verifyHashPassword
 from functools import wraps
@@ -267,10 +267,33 @@ def view_product(product_id):
                     'data':product}), 200
 
 # add to cart
-@app.route('/products/<int:product_id>/add-to-cart')
+@app.route('/products/<int:product_id>/add-to-cart', methods=['POST'])
 @login_required
 def add_to_cart(product_id):
+    data = request.get_json()
     
+    userid = session['id']
+    quantity = data.get('quantity',1)
+    msg = UserQueries.addToCart(productid=product_id, 
+                                userid=userid,
+                                quantity=quantity)
+    return jsonify({'status':'success', 
+                    'msg':msg})
+
+# view cart
+@app.route('/cart')
+@login_required
+def cart():
+    # get current user cart items
+    cart_items = UserQueries.cart(userid=session['id'])
+    total = sum(item['subtotal'] for item in cart_items)
+    return jsonify({'status':'success',
+                    'data':cart_items,
+                    "total":total}), 200
+
+
+
+
 
 
 
